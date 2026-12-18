@@ -17,3 +17,9 @@ python3 grade.py grading/examples/sample.md --remote grading/examples/result.jso
 ```
 
 另有[单步 Lean 样例](lean.md)，可对照 [Q13.s08 模板](../../exam/lean/q13/s08.lean) 查看答卷格式。评分时会自动把提交的代码填入模板，再交给 Lean 检查。
+
+[单独运行 Lean 的回执](lean-result.json)显示，Q13.s08 得到 3/3 分，其余 15 步未作答，因此整题为 3/100。[该次运行](https://github.com/hhhhhhhqa/agent-bench-14/actions/runs/50336563089)用时 2 分 37 秒，跳过了两个工程任务。可在本地复核。
+
+```bash
+python3 grade.py grading/examples/lean.md --only 13 --remote grading/examples/lean-result.json
+```

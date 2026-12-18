@@ -1,0 +1,144 @@
+{
+  "graded_at_utc": "2026-12-18T16:21:59.065234+00:00",
+  "repository": "hhhhhhhqa/agent-bench-14",
+  "workflow_url": "https://github.com/hhhhhhhqa/agent-bench-14/actions/runs/50336563089",
+  "grader_commit": "a0bd57d5e22624b34507dfa2aae5bfba941494bd",
+  "submission_commit": null,
+  "answer_sha256": "5e9ae1403d87ac4573b52b3a50b577e4c8a589169babcccb13e78699bc245626",
+  "questions": {
+    "Q10": {
+      "status": "not_submitted"
+    },
+    "Q14": {
+      "status": "not_submitted"
+    },
+    "Q12": {
+      "status": "not_submitted"
+    },
+    "Q13": {
+      "status": "graded",
+      "score": 3,
+      "partial": 0.03,
+      "strict_pass": 0,
+      "passed_steps": 1,
+      "answered_steps": 1,
+      "total_steps": 16,
+      "environment_blocked_steps": [],
+      "steps": [
+        {
+          "id": "s01",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s02",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s03",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s04",
+          "points": 10,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s05",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s06",
+          "points": 18,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s07",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s08",
+          "points": 3,
+          "status": "passed",
+          "earned": 3,
+          "error": null
+        },
+        {
+          "id": "s09",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s10",
+          "points": 20,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s11",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s12",
+          "points": 4,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s13",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s14",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s15",
+          "points": 6,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s16",
+          "points": 4,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        }
+      ],
+      "assembly_error": null
+    }
+  }
+}
