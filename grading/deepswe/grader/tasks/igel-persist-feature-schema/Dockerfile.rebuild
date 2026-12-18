@@ -1,0 +1,44 @@
+# Fallback environment; reconstructed from the upstream task recipe.
+# Dependency versions are frozen from the validated 2026-10-24 rebuild.
+FROM docker.io/library/python:3.12-bookworm@sha256:14a4933e6cef421424f7a66d89a3f4eafcbd0d90e0a822251f298e05132dc735
+RUN apt-get update && apt-get install -y --no-install-recommends git jq patch && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Git time-travel: clone, then make the repo's default branch point AT the base
+# commit with no future history — a real branch checkout (not a detached HEAD),
+# future commits/tags gc'd away so the reference solution can't leak from history.
+ARG BASE_SHA=bf4544d6c86ab4ace21254cb38a011ce3e845700
+RUN git clone https://github.com/nidhaloff/igel . \
+ && DEFAULT="$(git remote show origin | sed -n 's/.*HEAD branch: //p')" \
+ && git checkout -B "$DEFAULT" "$BASE_SHA" \
+ && git remote remove origin \
+ && for b in $(git for-each-ref --format='%(refname:short)' refs/heads | grep -vx "$DEFAULT"); do git branch -D "$b" || true; done \
+ && for t in $(git tag); do git merge-base --is-ancestor "$t" HEAD 2>/dev/null || git tag -d "$t"; done \
+ && git reflog expire --expire=now --all \
+ && git gc --prune=now \
+ && (git submodule update --init --recursive || true)
+
+ENV VIRTUAL_ENV=/opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+ENV PYTHONPATH=/app
+
+RUN python -m venv "$VIRTUAL_ENV"
+
+COPY requirements-rebuild.lock /opt/requirements-rebuild.lock
+RUN pip install --no-cache-dir -r /opt/requirements-rebuild.lock
+
+# node-id scoring: pytest emits JUnit XML natively via --junitxml; no extra
+# reporter package needed.
+
+# Disable git commit hooks (husky etc.): dev-workflow tooling, not task content.
+# Broken hook environments otherwise block the agent's (and oracle's) commits.
+RUN cd /app && git config core.hooksPath /dev/null
+
+CMD ["/bin/bash"]
+
+COPY test.sh /tests/test.sh
+COPY test.patch /tests/test.patch
+COPY grader.py /tests/grader.py
+COPY config.json /tests/config.json
+RUN chmod +x /tests/test.sh

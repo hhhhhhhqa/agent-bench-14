@@ -1,0 +1,540 @@
+{
+ "q12": {
+  "namespace": "TriviallyPerfectAux",
+  "assembly": "import Mathlib.Combinatorics.SimpleGraph.Metric\nimport Mathlib.Combinatorics.SimpleGraph.Finite\nimport Mathlib.LinearAlgebra.Matrix.ToLinearEquiv\nimport Mathlib.LinearAlgebra.FiniteDimensional.Lemmas\nimport Mathlib.LinearAlgebra.Basis.VectorSpace\nimport Mathlib.FieldTheory.Finite.Basic\nimport Mathlib.Data.Set.Card.Arithmetic\nimport Mathlib.Analysis.Real.Sqrt\nimport Mathlib.Tactic.Linarith\nimport Mathlib.Tactic.Ring\nimport Mathlib.Tactic.NormNum\nimport Mathlib.Tactic.NormNum.RealSqrt\nimport Mathlib.Tactic.FieldSimp\nimport Mathlib.Tactic.Positivity\nimport Mathlib.Tactic.Push\nimport Mathlib.Tactic.GCongr\nimport Mathlib.Tactic.Tauto\nimport Mathlib.Tactic.Convert\nset_option maxHeartbeats 2000000\n\nopen scoped BigOperators Matrix\n\nnamespace TriviallyPerfectAux\n\ndef IsTP {V : Type*} (G : SimpleGraph V) : Prop :=\n  (∀ a b c d : V,\n      a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →\n        ¬ (G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧\n            ¬ G.Adj a c ∧ ¬ G.Adj a d ∧ ¬ G.Adj b d)) ∧\n    (∀ a b c d : V,\n      a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →\n        ¬ (G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧ G.Adj d a ∧\n            ¬ G.Adj a c ∧ ¬ G.Adj b d))\n\nlemma IsTP.induce {V : Type*} {G : SimpleGraph V} (hG : IsTP G) (s : Set V) :\n    IsTP (G.induce s)  := by\n@@BODY_s01@@\n\nlemma dist_le_two_of_isTP {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (hG : IsTP G) (hconn : G.Connected)\n    (u v : V) : G.dist u v ≤ 2  := by\n@@BODY_s02@@\n\nlemma exists_universal_of_isTP_connected {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (hG : IsTP G) (hconn : G.Connected) :\n    ∃ v : V, ∀ w : V, w ≠ v → G.Adj v w  := by\n@@BODY_s03@@\n\ndef shiftApply {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]\n    (t : ℝ) (x : V → ℝ) (i : V) : ℝ :=\n  t * x i + ∑ j : V, if G.Adj i j then x j else 0\n\ndef paste {V : Type*} (s : Set V) [DecidablePred (· ∈ s)]\n    (x : s → ℝ) (z : ↥(sᶜ) → ℝ) (i : V) : ℝ :=\n  if hi : i ∈ s then x ⟨i, hi⟩ else z ⟨i, hi⟩\n\nlemma sum_split {V : Type*} [Fintype V] (s : Set V) [DecidablePred (· ∈ s)]\n    (f : V → ℝ) :\n    (∑ i : V, f i) = (∑ i : s, f i) + ∑ i : ↥(sᶜ), f i := by\n  rw [← Finset.sum_subtype (Finset.univ.filter (· ∈ s)) (by simp) f]\n  rw [← Finset.sum_subtype (Finset.univ.filter (fun x => x ∉ s)) (by simp) f]\n  exact (Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ s) f).symm\n\nlemma shiftApply_paste_left {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (s : Set V) [DecidablePred (· ∈ s)]\n    (hcross : ∀ i j, i ∈ s → j ∉ s → ¬G.Adj i j)\n    (t : ℝ) (x : s → ℝ) (z : ↥(sᶜ) → ℝ) (i : s) :\n    shiftApply G t (paste s x z) i = shiftApply (G.induce s) t x i := by\n  unfold shiftApply\n  rw [sum_split s]\n  have hleft :\n      (∑ j : s, if G.Adj (i : V) j then paste s x z j else 0) =\n        ∑ j : s, if G.Adj (i : V) j then x j else 0 := by\n    apply Finset.sum_congr rfl\n    intro j hj\n    simp [paste, j.prop]\n  have hright :\n      (∑ j : ↥(sᶜ), if G.Adj (i : V) j then paste s x z j else 0) = 0 := by\n    apply Finset.sum_eq_zero\n    intro j hj\n    have hjnot : (j : V) ∉ s := j.prop\n    simp [hcross i j i.prop hjnot]\n  rw [hleft, hright, add_zero]\n  simp only [paste, i.prop, dite_true, SimpleGraph.induce_adj]\n\nlemma shiftApply_paste_right {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (s : Set V) [DecidablePred (· ∈ s)]\n    (hcross : ∀ i j, i ∈ s → j ∉ s → ¬G.Adj i j)\n    (t : ℝ) (x : s → ℝ) (z : ↥(sᶜ) → ℝ) (i : ↥(sᶜ)) :\n    shiftApply G t (paste s x z) i = shiftApply (G.induce (sᶜ)) t z i := by\n  unfold shiftApply\n  rw [sum_split s]\n  have hleft :\n      (∑ j : s, if G.Adj (i : V) j then paste s x z j else 0) = 0 := by\n    apply Finset.sum_eq_zero\n    intro j hj\n    have hin := hcross j i j.prop i.prop\n    rw [if_neg (fun h => hin h.symm)]\n  have hright :\n      (∑ j : ↥(sᶜ), if G.Adj (i : V) j then paste s x z j else 0) =\n        ∑ j : ↥(sᶜ), if G.Adj (i : V) j then z j else 0 := by\n    apply Finset.sum_congr rfl\n    intro j hj\n    have hjnot : (j : V) ∉ s := j.prop\n    simp [paste, hjnot]\n  rw [hleft, hright, zero_add]\n  have hinot : (i : V) ∉ s := i.prop\n  simp [paste, hinot]\n\nlemma sum_paste {V : Type*} [Fintype V] (s : Set V) [DecidablePred (· ∈ s)]\n    (x : s → ℝ) (z : ↥(sᶜ) → ℝ) :\n    (∑ i : V, paste s x z i) = (∑ i : s, x i) + ∑ i : ↥(sᶜ), z i := by\n  rw [sum_split s]\n  congr 1\n  · apply Finset.sum_congr rfl\n    intro i hi\n    simp [paste, i.prop]\n  · apply Finset.sum_congr rfl\n    intro i hi\n    have hinot : (i : V) ∉ s := i.prop\n    simp [paste, hinot]\n\ndef KernelTrivial {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]\n    (t : ℝ) : Prop :=\n  ∀ x : V → ℝ, (∀ i, shiftApply G t x i = 0) → x = 0\n\ndef IsResponse {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]\n    (t : ℝ) (x : V → ℝ) : Prop :=\n  ∀ i, shiftApply G t x i = 1\n\nlemma paste_restrict {V : Type*} (s : Set V) [DecidablePred (· ∈ s)]\n    (x : V → ℝ) :\n    paste s (fun i : s => x i) (fun i : ↥(sᶜ) => x i) = x := by\n  funext i\n  by_cases hi : i ∈ s\n  · simp [paste, hi]\n  · simp [paste, hi]\n\nlemma kernelTrivial_of_cut {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (s : Set V) [DecidablePred (· ∈ s)]\n    (hcross : ∀ i j, i ∈ s → j ∉ s → ¬G.Adj i j) (t : ℝ)\n    (hs : KernelTrivial (G.induce s) t) (ht : KernelTrivial (G.induce (sᶜ)) t) :\n    KernelTrivial G t  := by\n@@BODY_s04@@\n\nlemma response_paste_of_cut {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (s : Set V) [DecidablePred (· ∈ s)]\n    (hcross : ∀ i j, i ∈ s → j ∉ s → ¬G.Adj i j) (t : ℝ)\n    {xs : s → ℝ} {xt : ↥(sᶜ) → ℝ}\n    (hs : IsResponse (G.induce s) t xs) (ht : IsResponse (G.induce (sᶜ)) t xt) :\n    IsResponse G t (paste s xs xt)  := by\n@@BODY_s05@@\n\nabbrev without {V : Type*} (v : V) : Set V := {i | i ≠ v}\n\nlemma sum_root {V : Type*} [Fintype V] [DecidableEq V] (v : V) (f : V → ℝ) :\n    (∑ i : V, f i) = f v + ∑ i : without v, f i := by\n  rw [← Finset.sum_subtype (Finset.univ.erase v) (by simp) f]\n  rw [add_comm]\n  exact (Finset.sum_erase_add Finset.univ f (Finset.mem_univ v)).symm\n\ndef rootLift {V : Type*} [DecidableEq V] (v : V) (a : ℝ)\n    (y : without v → ℝ) (i : V) : ℝ :=\n  if h : i = v then a else (1 - a) * y ⟨i, h⟩\n\nlemma sum_rootLift {V : Type*} [Fintype V] [DecidableEq V] (v : V) (a : ℝ)\n    (y : without v → ℝ) :\n    (∑ i : V, rootLift v a y i) = a + (1 - a) * ∑ i, y i := by\n  rw [sum_root v]\n  simp only [rootLift, ↓reduceDIte]\n  congr 1\n  rw [Finset.mul_sum]\n  apply Finset.sum_congr rfl\n  intro i hi\n  have hine : (i : V) ≠ v := i.prop\n  simp [hine]\n\nlemma shiftApply_rootLift_root {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V)\n    (hu : ∀ w, w ≠ v → G.Adj v w) (t a : ℝ) (y : without v → ℝ) :\n    shiftApply G t (rootLift v a y) v = t * a + (1 - a) * ∑ i, y i := by\n  unfold shiftApply\n  rw [sum_root v]\n  simp only [rootLift, ↓reduceDIte]\n  have hloop : ¬G.Adj v v := G.loopless.irrefl v\n  rw [if_neg hloop, zero_add]\n  congr 1\n  calc\n    (∑ i : without v, if G.Adj v (i : V) then rootLift v a y i else 0) =\n        ∑ i, (1 - a) * y i := by\n      apply Finset.sum_congr rfl\n      intro i hi\n      rw [if_pos (hu i i.prop)]\n      have hine : (i : V) ≠ v := i.prop\n      simp [rootLift, hine]\n    _ = (1 - a) * ∑ i, y i := (Finset.mul_sum _ _ _).symm\n\nlemma shiftApply_rootLift_other {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V)\n    (hu : ∀ w, w ≠ v → G.Adj v w) (t a : ℝ) (y : without v → ℝ)\n    (i : without v) :\n    shiftApply G t (rootLift v a y) i =\n      a + (1 - a) * shiftApply (G.induce (without v)) t y i := by\n  unfold shiftApply\n  rw [sum_root v]\n  have hiv : G.Adj (i : V) v := (hu i i.prop).symm\n  rw [if_pos hiv]\n  simp only [rootLift, ↓reduceDIte]\n  have hsum :\n      (∑ j : without v, if G.Adj (i : V) j then\n          (if h : (j : V) = v then a else (1 - a) * y ⟨j, h⟩) else 0) =\n        (1 - a) * ∑ j : without v, if G.Adj (i : V) j then y j else 0 := by\n    rw [Finset.mul_sum]\n    apply Finset.sum_congr rfl\n    intro j hj\n    by_cases hadj : G.Adj (i : V) j\n    · rw [if_pos hadj, if_pos hadj]\n      have hjne : (j : V) ≠ v := j.prop\n      simp [hjne]\n    · rw [if_neg hadj, if_neg hadj, mul_zero]\n  rw [hsum]\n  simp only [SimpleGraph.induce_adj]\n  have hine : (i : V) ≠ v := i.prop\n  simp [hine]\n  ring_nf\n\nlemma shiftApply_add {V : Type*} [Fintype V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (t : ℝ) (x z : V → ℝ) (i : V) :\n    shiftApply G t (fun j => x j + z j) i =\n      shiftApply G t x i + shiftApply G t z i := by\n  unfold shiftApply\n  have hsum :\n      (∑ j, if G.Adj i j then x j + z j else 0) =\n        (∑ j, if G.Adj i j then x j else 0) +\n          ∑ j, if G.Adj i j then z j else 0 := by\n    rw [← Finset.sum_add_distrib]\n    apply Finset.sum_congr rfl\n    intro j hj\n    by_cases h : G.Adj i j <;> simp [h]\n  rw [hsum]\n  ring\n\nlemma shiftApply_mul {V : Type*} [Fintype V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (t c : ℝ) (x : V → ℝ) (i : V) :\n    shiftApply G t (fun j => c * x j) i = c * shiftApply G t x i := by\n  unfold shiftApply\n  have hsum :\n      (∑ j, if G.Adj i j then c * x j else 0) =\n        c * ∑ j, if G.Adj i j then x j else 0 := by\n    rw [Finset.mul_sum]\n    apply Finset.sum_congr rfl\n    intro j hj\n    by_cases h : G.Adj i j <;> simp [h]\n  rw [hsum]\n  ring\n\nlemma shiftApply_arbitrary_root {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V)\n    (hu : ∀ w, w ≠ v → G.Adj v w) (t : ℝ) (x : V → ℝ) :\n    shiftApply G t x v = t * x v + ∑ i : without v, x i := by\n  unfold shiftApply\n  rw [sum_root v]\n  have hloop : ¬G.Adj v v := G.loopless.irrefl v\n  rw [if_neg hloop, zero_add]\n  congr 1\n  apply Finset.sum_congr rfl\n  intro i hi\n  rw [if_pos (hu i i.prop)]\n\nlemma shiftApply_arbitrary_other {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V)\n    (hu : ∀ w, w ≠ v → G.Adj v w) (t : ℝ) (x : V → ℝ)\n    (i : without v) :\n    shiftApply G t x i =\n      x v + shiftApply (G.induce (without v)) t (fun j => x j) i := by\n  unfold shiftApply\n  rw [sum_root v]\n  have hiv : G.Adj (i : V) v := (hu i i.prop).symm\n  rw [if_pos hiv]\n  simp only [SimpleGraph.induce_adj]\n  ring_nf\n\nlemma response_rootLift {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V)\n    (hu : ∀ w, w ≠ v → G.Adj v w) (t : ℝ) (y : without v → ℝ)\n    (hy : IsResponse (G.induce (without v)) t y) (hne : t ≠ ∑ i, y i) :\n    IsResponse G t\n      (rootLift v ((1 - ∑ i, y i) / (t - ∑ i, y i)) y)  := by\n@@BODY_s06@@\n\nlemma kernelTrivial_of_universal {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V)\n    (hu : ∀ w, w ≠ v → G.Adj v w) (t : ℝ) (y : without v → ℝ)\n    (hk : KernelTrivial (G.induce (without v)) t)\n    (hy : IsResponse (G.induce (without v)) t y)\n    (hne : t ≠ ∑ i, y i) : KernelTrivial G t  := by\n@@BODY_s07@@\n\nnoncomputable def gapQ : ℝ := Real.sqrt 2 / 2\n\nnoncomputable def gapC : ℝ := 4 - 2 * Real.sqrt 2\n\nnoncomputable def rootTotal (t s : ℝ) : ℝ :=\n  s + (1 - s) ^ 2 / (t - s)\n\nlemma sqrt_two_sq : (Real.sqrt 2) ^ 2 = 2 :=\n  Real.sq_sqrt (by norm_num)\n\nlemma sqrt_two_pos : 0 < Real.sqrt 2 :=\n  Real.sqrt_pos.2 (by norm_num)\n\nlemma one_lt_sqrt_two : 1 < Real.sqrt 2 := by\n  nlinarith [sqrt_two_sq, Real.sqrt_nonneg 2]\n\nlemma sqrt_two_lt_three_halves : Real.sqrt 2 < 3 / 2 := by\n  nlinarith [sqrt_two_sq, Real.sqrt_nonneg 2]\n\nlemma four_thirds_lt_sqrt_two : 4 / 3 < Real.sqrt 2 := by\n  nlinarith [sqrt_two_sq, Real.sqrt_nonneg 2]\n\nlemma gapQ_pos : 0 < gapQ := by\n  unfold gapQ\n  positivity\n\nlemma one_lt_gapC : 1 < gapC := by\n  unfold gapC\n  nlinarith [sqrt_two_lt_three_halves]\n\nlemma gapC_lt_sqrt_two : gapC < Real.sqrt 2 := by\n  unfold gapC\n  nlinarith [four_thirds_lt_sqrt_two]\n\nlemma gapC_add_gapQ_lt_two : gapC + gapQ < 2 := by\n  unfold gapC gapQ\n  nlinarith [four_thirds_lt_sqrt_two]\n\nlemma gapQ_mul_gapC_lt_one : gapQ * gapC < 1 := by\n  unfold gapQ gapC\n  nlinarith [sqrt_two_sq, sqrt_two_lt_three_halves]\n\nlemma two_mul_gapQ : 2 * gapQ = Real.sqrt 2 := by\n  unfold gapQ\n  ring\n\nlemma rootTotal_sub_one (t s : ℝ) (h : t ≠ s) :\n    rootTotal t s - 1 = ((1 - t) * (1 - s)) / (t - s)  := by\n@@BODY_s08@@\n\nlemma rootTotal_zero (t : ℝ) (h : t ≠ 0) : rootTotal t 0 = 1 / t := by\n  unfold rootTotal\n  field_simp\n  ring\n\nlemma rootTotal_small_zero {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :\n    1 < rootTotal t 0 := by\n  rw [rootTotal_zero t (ne_of_gt ht0)]\n  exact one_lt_one_div ht0 ht1\n\nlemma rootTotal_small_large {t s : ℝ} (ht1 : t < 1) (hs : 1 < s) :\n    1 < rootTotal t s  := by\n@@BODY_s09@@\n\nlemma rootTotal_gap_zero {t : ℝ} (ht1 : 1 < t) (htc : t ≤ gapC) :\n    gapQ < rootTotal t 0 ∧ rootTotal t 0 < 1  := by\n@@BODY_s10@@\n\nlemma rootTotal_gap_middle {t s : ℝ} (ht1 : 1 < t)\n    (hsq : gapQ < s) (hs1 : s < 1) :\n    gapQ < rootTotal t s ∧ rootTotal t s < 1  := by\n@@BODY_s11@@\n\nlemma rootTotal_gap_large {t s : ℝ} (ht1 : 1 < t)\n    (htc : t ≤ gapC) (hs : 2 * gapQ < s) :\n    gapQ < rootTotal t s ∧ rootTotal t s < 1  := by\n@@BODY_s12@@\n\nlemma sum_rootLift_response {V : Type*} [Fintype V] [DecidableEq V]\n    (v : V) (t : ℝ) (y : without v → ℝ) :\n    (∑ i : V, rootLift v ((1 - ∑ j, y j) / (t - ∑ j, y j)) y i) =\n      rootTotal t (∑ j, y j) := by\n  rw [sum_rootLift]\n  unfold rootTotal\n  ring\n\ndef SmallGood {V : Type*} [Fintype V] (G : SimpleGraph V)\n    [DecidableRel G.Adj] (t : ℝ) : Prop :=\n  KernelTrivial G t ∧\n    ∃ y : V → ℝ, IsResponse G t y ∧\n      (Nonempty V → 1 < ∑ i, y i)\n\ntheorem smallGood_of_isTP {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (hG : IsTP G)\n    (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) : SmallGood G t  := by\n@@BODY_s13@@\n\ndef GapGood {V : Type*} [Fintype V] (G : SimpleGraph V)\n    [DecidableRel G.Adj] (t : ℝ) : Prop :=\n  KernelTrivial G t ∧\n    ∃ y : V → ℝ, IsResponse G t y ∧\n      (G.Connected → gapQ < ∑ i, y i ∧ ∑ i, y i < 1) ∧\n      (Nonempty V → ¬G.Connected → 2 * gapQ < ∑ i, y i)\n\ntheorem gapGood_of_isTP {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (hG : IsTP G)\n    (t : ℝ) (ht1 : 1 < t) (htc : t ≤ gapC) : GapGood G t  := by\n@@BODY_s14@@\n\nlemma matrix_mulVec_eq_shiftApply {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (l : ℝ) (x : V → ℝ) (i : V) :\n    ((fun i j : V =>\n        (if G.Adj i j then (1 : ℝ) else 0) - (if i = j then l else 0)) *ᵥ x) i =\n      shiftApply G (-l) x i  := by\n@@BODY_s15@@\n\nend TriviallyPerfectAux\n\ntheorem triviallyPerfectGraph_eigenvalue_interval (V : Type*) [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (l : ℝ)\n    (hTP :\n      (∀ a b c d : V,\n        a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →\n          ¬ (G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧\n              ¬ G.Adj a c ∧ ¬ G.Adj a d ∧ ¬ G.Adj b d)) ∧\n      (∀ a b c d : V,\n        a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →\n          ¬ (G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧ G.Adj d a ∧\n              ¬ G.Adj a c ∧ ¬ G.Adj b d)))\n    (h_eig : Matrix.det (fun i j : V =>\n        (if G.Adj i j then (1 : ℝ) else 0) - (if i = j then l else 0)) = 0)\n    (hlow : Real.sqrt 8 - 4 ≤ l) (hhi : l ≤ 0) :\n    l = -1 ∨ l = 0  := by\n@@BODY_s16@@\n\n",
+  "steps": [
+   {
+    "id": "s01",
+    "title": "Induced subgraphs inherit the forbidden-subgraph condition",
+    "points": 3,
+    "name": "TriviallyPerfectAux.IsTP.induce",
+    "allowed_previous": [],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s02",
+    "title": "Distance at most two in a connected graph",
+    "points": 4,
+    "name": "TriviallyPerfectAux.dist_le_two_of_isTP",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s03",
+    "title": "Constructing a universal vertex",
+    "points": 5,
+    "name": "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s04",
+    "title": "Kernel for a disconnected split",
+    "points": 5,
+    "name": "TriviallyPerfectAux.kernelTrivial_of_cut",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s05",
+    "title": "Pasting the responses of a disconnected split",
+    "points": 4,
+    "name": "TriviallyPerfectAux.response_paste_of_cut",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s06",
+    "title": "Response after adding a universal vertex",
+    "points": 6,
+    "name": "TriviallyPerfectAux.response_rootLift",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s07",
+    "title": "Kernel after adding a universal vertex",
+    "points": 7,
+    "name": "TriviallyPerfectAux.kernelTrivial_of_universal",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut",
+     "TriviallyPerfectAux.response_rootLift"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s08",
+    "title": "Simplifying the scalar recurrence",
+    "points": 3,
+    "name": "TriviallyPerfectAux.rootTotal_sub_one",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut",
+     "TriviallyPerfectAux.response_rootLift",
+     "TriviallyPerfectAux.kernelTrivial_of_universal"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s09",
+    "title": "Recurrence invariance on the small-parameter interval",
+    "points": 4,
+    "name": "TriviallyPerfectAux.rootTotal_small_large",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut",
+     "TriviallyPerfectAux.response_rootLift",
+     "TriviallyPerfectAux.kernelTrivial_of_universal",
+     "TriviallyPerfectAux.rootTotal_sub_one"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s10",
+    "title": "Initial response on the spectral-gap interval",
+    "points": 4,
+    "name": "TriviallyPerfectAux.rootTotal_gap_zero",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut",
+     "TriviallyPerfectAux.response_rootLift",
+     "TriviallyPerfectAux.kernelTrivial_of_universal",
+     "TriviallyPerfectAux.rootTotal_sub_one",
+     "TriviallyPerfectAux.rootTotal_small_large"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s11",
+    "title": "Preserving the middle response interval",
+    "points": 5,
+    "name": "TriviallyPerfectAux.rootTotal_gap_middle",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut",
+     "TriviallyPerfectAux.response_rootLift",
+     "TriviallyPerfectAux.kernelTrivial_of_universal",
+     "TriviallyPerfectAux.rootTotal_sub_one",
+     "TriviallyPerfectAux.rootTotal_small_large",
+     "TriviallyPerfectAux.rootTotal_gap_zero"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s12",
+    "title": "Large responses return to the middle interval",
+    "points": 10,
+    "name": "TriviallyPerfectAux.rootTotal_gap_large",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut",
+     "TriviallyPerfectAux.response_rootLift",
+     "TriviallyPerfectAux.kernelTrivial_of_universal",
+     "TriviallyPerfectAux.rootTotal_sub_one",
+     "TriviallyPerfectAux.rootTotal_small_large",
+     "TriviallyPerfectAux.rootTotal_gap_zero",
+     "TriviallyPerfectAux.rootTotal_gap_middle"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s13",
+    "title": "Strong induction on the small-parameter interval",
+    "points": 12,
+    "name": "TriviallyPerfectAux.smallGood_of_isTP",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut",
+     "TriviallyPerfectAux.response_rootLift",
+     "TriviallyPerfectAux.kernelTrivial_of_universal",
+     "TriviallyPerfectAux.rootTotal_sub_one",
+     "TriviallyPerfectAux.rootTotal_small_large",
+     "TriviallyPerfectAux.rootTotal_gap_zero",
+     "TriviallyPerfectAux.rootTotal_gap_middle",
+     "TriviallyPerfectAux.rootTotal_gap_large"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s14",
+    "title": "Strong induction on the spectral-gap interval",
+    "points": 18,
+    "name": "TriviallyPerfectAux.gapGood_of_isTP",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut",
+     "TriviallyPerfectAux.response_rootLift",
+     "TriviallyPerfectAux.kernelTrivial_of_universal",
+     "TriviallyPerfectAux.rootTotal_sub_one",
+     "TriviallyPerfectAux.rootTotal_small_large",
+     "TriviallyPerfectAux.rootTotal_gap_zero",
+     "TriviallyPerfectAux.rootTotal_gap_middle",
+     "TriviallyPerfectAux.rootTotal_gap_large",
+     "TriviallyPerfectAux.smallGood_of_isTP"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s15",
+    "title": "The matrix agrees with the graph operator",
+    "points": 3,
+    "name": "TriviallyPerfectAux.matrix_mulVec_eq_shiftApply",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut",
+     "TriviallyPerfectAux.response_rootLift",
+     "TriviallyPerfectAux.kernelTrivial_of_universal",
+     "TriviallyPerfectAux.rootTotal_sub_one",
+     "TriviallyPerfectAux.rootTotal_small_large",
+     "TriviallyPerfectAux.rootTotal_gap_zero",
+     "TriviallyPerfectAux.rootTotal_gap_middle",
+     "TriviallyPerfectAux.rootTotal_gap_large",
+     "TriviallyPerfectAux.smallGood_of_isTP",
+     "TriviallyPerfectAux.gapGood_of_isTP"
+    ],
+    "audit_namespace": "TriviallyPerfectAux"
+   },
+   {
+    "id": "s16",
+    "title": "Completing the original spectral-interval theorem",
+    "points": 7,
+    "name": "triviallyPerfectGraph_eigenvalue_interval",
+    "allowed_previous": [
+     "TriviallyPerfectAux.IsTP.induce",
+     "TriviallyPerfectAux.dist_le_two_of_isTP",
+     "TriviallyPerfectAux.exists_universal_of_isTP_connected",
+     "TriviallyPerfectAux.kernelTrivial_of_cut",
+     "TriviallyPerfectAux.response_paste_of_cut",
+     "TriviallyPerfectAux.response_rootLift",
+     "TriviallyPerfectAux.kernelTrivial_of_universal",
+     "TriviallyPerfectAux.rootTotal_sub_one",
+     "TriviallyPerfectAux.rootTotal_small_large",
+     "TriviallyPerfectAux.rootTotal_gap_zero",
+     "TriviallyPerfectAux.rootTotal_gap_middle",
+     "TriviallyPerfectAux.rootTotal_gap_large",
+     "TriviallyPerfectAux.smallGood_of_isTP",
+     "TriviallyPerfectAux.gapGood_of_isTP",
+     "TriviallyPerfectAux.matrix_mulVec_eq_shiftApply"
+    ],
+    "audit_namespace": ""
+   }
+  ]
+ },
+ "q13": {
+  "namespace": "",
+  "assembly": "import Mathlib.Combinatorics.SimpleGraph.Metric\nimport Mathlib.Combinatorics.SimpleGraph.Finite\nimport Mathlib.LinearAlgebra.Matrix.ToLinearEquiv\nimport Mathlib.LinearAlgebra.FiniteDimensional.Lemmas\nimport Mathlib.LinearAlgebra.Basis.VectorSpace\nimport Mathlib.FieldTheory.Finite.Basic\nimport Mathlib.Data.Set.Card.Arithmetic\nimport Mathlib.Analysis.Real.Sqrt\nimport Mathlib.Tactic.Linarith\nimport Mathlib.Tactic.Ring\nimport Mathlib.Tactic.NormNum\nimport Mathlib.Tactic.FieldSimp\nimport Mathlib.Tactic.Positivity\nimport Mathlib.Tactic.Push\nimport Mathlib.Tactic.GCongr\nimport Mathlib.Tactic.Tauto\nimport Mathlib.Tactic.Convert\nset_option maxHeartbeats 2000000\n\nset_option maxHeartbeats 1000001\n\nnoncomputable section\n\nabbrev F₂ := ZMod 2\nabbrev BVec (k : ℕ) := Fin k → F₂\n\nopen scoped BigOperators\n\nlemma linear_apply_eq_dot {k : ℕ} (g : BVec k →ₗ[F₂] F₂) :\n    ∃ x : BVec k, ∀ y, g y = dotProduct x y  := by\n@@BODY_s01@@\n\nlemma exists_dot_eq_of_linearIndependent {k : ℕ} {ι : Type*}\n    {v : ι → BVec k} (hv : LinearIndependent F₂ v) (c : ι → F₂) :\n    ∃ x : BVec k, ∀ i, dotProduct x (v i) = c i  := by\n@@BODY_s02@@\n\ndef dotLinear {k : ℕ} (y : BVec k) : BVec k →ₗ[F₂] F₂ where\n  toFun x := dotProduct x y\n  map_add' x z := by simp\n  map_smul' a x := by\n    simp [dotProduct, Finset.mul_sum, mul_assoc]\n\nlemma avoid_card_bound {d r j : ℕ} (hd : 0 < d) (h : r + j ≤ d) :\n    j * 2 ^ (d - 1) < 2 ^ (2 * d - r)  := by\n@@BODY_s03@@\n\nlemma exists_dot_eq_not_mem_spans\n    {d : ℕ} {ι J : Type*} [Fintype ι] [Fintype J]\n    {v : ι → BVec (2 * d)} (hv : LinearIndependent F₂ v) (c : ι → F₂)\n    (W : J → Submodule F₂ (BVec (2 * d)))\n    (hcount : Fintype.card ι + Fintype.card J ≤ d)\n    (hdim : ∀ j, Module.finrank F₂ (W j) ≤ d - 1) :\n    ∃ x : BVec (2 * d), (∀ i, dotProduct x (v i) = c i) ∧ ∀ j, x ∉ W j  := by\n@@BODY_s04@@\n\ndef GoodGram {V : Type*} (G : SimpleGraph V) (b : V → V → F₂)\n    (S : Finset V) (f : V → BVec k) : Prop :=\n  (∀ ⦃v w⦄, v ∈ S → w ∈ S → G.Adj v w → dotProduct (f v) (f w) = b v w) ∧\n    ∀ u, u ∉ S → LinearIndepOn F₂ f {w | w ∈ S ∧ G.Adj u w}\n\nlemma finrank_span_image_eq_card {K ι M : Type*} [DivisionRing K]\n    [AddCommGroup M] [Module K M] {f : ι → M} {s : Set ι} [Fintype s]\n    (h : LinearIndepOn K f s) :\n    Module.finrank K (Submodule.span K (f '' s)) = Fintype.card s := by\n  have heq : f '' s = Set.range (fun x : s => f x.1) := by\n    ext y\n    simp\n  rw [heq]\n  exact finrank_span_eq_card h\n\nlemma natCard_set_eq_ncard {α : Type*} [Finite α] (s : Set α) :\n    Nat.card s = s.ncard :=\n  (Set.ncard_univ s).symm.trans (Set.ncard_coe s)\n\nlemma split_neighbors_ncard {V : Type*} [Fintype V] [DecidableEq V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) (v : V) :\n    ({w : V | w ∈ S ∧ G.Adj v w} : Set V).ncard +\n        ({w : V | w ∉ S ∧ G.Adj v w} : Set V).ncard = G.degree v  := by\n@@BODY_s05@@\n\nlemma exists_bounded_degree_gram {V : Type*} [Fintype V]\n    (G : SimpleGraph V) [DecidableRel G.Adj] (b : V → V → F₂)\n    (hb : ∀ ⦃v w⦄, G.Adj v w → b v w = b w v) (d : ℕ)\n    (hdeg : ∀ v, G.degree v ≤ d) :\n    ∃ f : V → BVec (2 * d), ∀ ⦃v w⦄, G.Adj v w →\n      dotProduct (f v) (f w) = b v w  := by\n@@BODY_s06@@\n\nnoncomputable def propBit (P : Prop) : F₂ := by\n  classical\n  exact if P then 1 else 0\n\nnoncomputable def edgeBit {V : Type*} (X : Set V) (v w : V) : F₂ :=\n  propBit (v ∈ X) * propBit (w ∈ X)\n\nnoncomputable def flipSum {V : Type*} (L : List (Set V)) (v w : V) : F₂ :=\n  (L.map fun X => edgeBit X v w).sum\n\nlemma zmod_two_eq_zero_or_one (a : F₂) : a = 0 ∨ a = 1 := by\n  have hval : a.val = 0 ∨ a.val = 1 := by\n    have := a.val_lt\n    omega\n  rcases hval with hval | hval\n  · left\n    rw [← a.natCast_zmod_val, hval]\n    simp\n  · right\n    rw [← a.natCast_zmod_val, hval]\n    simp\n\nlemma propBit_eq_self (a : F₂) : propBit (a = 1) = a := by\n  rcases zmod_two_eq_zero_or_one a with rfl | rfl <;> simp [propBit]\n\nlemma flipSum_coordinate_sets {V : Type*} {k : ℕ} (f : V → BVec k) (v w : V) :\n    flipSum (List.ofFn fun i : Fin k => {x : V | f x i = 1}) v w =\n      dotProduct (f v) (f w)  := by\n@@BODY_s07@@\n\nlemma edgeBit_sdiff_singleton {V : Type*} (X : Set V) {x v w : V}\n    (hv : v ≠ x) (hw : w ≠ x) :\n    edgeBit (X \\ {x}) v w = edgeBit X v w := by\n  classical\n  simp [edgeBit, propBit, hv, hw]\n\nlemma flipSum_map_sdiff_singleton {V : Type*} (L : List (Set V)) {x v w : V}\n    (hv : v ≠ x) (hw : w ≠ x) :\n    flipSum (L.map fun X => X \\ {x}) v w = flipSum L v w  := by\n@@BODY_s08@@\n\nlemma flipSum_map_sdiff_singleton_left {V : Type*} (L : List (Set V)) (x w : V) :\n    flipSum (L.map fun X => X \\ {x}) x w = 0 := by\n  induction L with\n  | nil => rfl\n  | cons X L ih =>\n      change edgeBit (X \\ {x}) x w + flipSum (L.map fun X => X \\ {x}) x w = 0\n      simp [edgeBit, propBit, ih]\n\nlemma flipSum_map_sdiff_singleton_right {V : Type*} (L : List (Set V)) (v x : V) :\n    flipSum (L.map fun X => X \\ {x}) v x = 0 := by\n  rw [show flipSum (L.map fun X => X \\ {x}) v x =\n    flipSum (L.map fun X => X \\ {x}) x v by\n      induction L with\n      | nil => rfl\n      | cons X L ih =>\n          change edgeBit (X \\ {x}) v x + flipSum (L.map fun X => X \\ {x}) v x =\n            edgeBit (X \\ {x}) x v + flipSum (L.map fun X => X \\ {x}) x v\n          rw [ih]\n          simp [edgeBit, mul_comm]]\n  exact flipSum_map_sdiff_singleton_left L x v\n\nlemma edgeBit_comm {V : Type*} (X : Set V) (v w : V) :\n    edgeBit X v w = edgeBit X w v := by\n  simp [edgeBit, mul_comm]\n\nlemma one_add_two_sqrt_sub_le {m d : ℕ} (hdm : d ≤ m)\n    (hsd : Real.sqrt (m : ℝ) < (d : ℝ)) :\n    1 + 2 * Real.sqrt ((m - d : ℕ) : ℝ) ≤ 2 * Real.sqrt (m : ℝ)  := by\n@@BODY_s09@@\n\ntheorem exists_inversion_list {V : Type*} [Fintype V] (G : SimpleGraph V)\n    (b : V → V → F₂) (hb : ∀ ⦃v w⦄, G.Adj v w → b v w = b w v) :\n    ∃ L : List (Set V),\n      (L.length : ℝ) ≤ 2 * Real.sqrt (Nat.card G.edgeSet : ℝ) ∧\n        ∀ ⦃v w⦄, G.Adj v w → flipSum L v w = b v w  := by\n@@BODY_s10@@\n\nabbrev GraphOrient {V : Type*} (G : SimpleGraph V) :=\n  { O : V → V → Prop //\n    (∀ ⦃v w : V⦄, O v w → G.Adj v w) ∧\n      (∀ ⦃v w : V⦄, G.Adj v w → (O v w ↔ ¬ O w v)) }\n\nabbrev graphInvRel {V : Type*} (G : SimpleGraph V) :\n    GraphOrient G → GraphOrient G → Prop := fun O₁ O₂ =>\n  ∃ X : Set V, ∀ v w : V,\n    O₂.1 v w ↔\n      ((v ∈ X ∧ w ∈ X ∧ O₁.1 w v) ∨\n        (¬ (v ∈ X ∧ w ∈ X) ∧ O₁.1 v w))\n\nnoncomputable def invertOrientation {V : Type*} (G : SimpleGraph V)\n    (O : GraphOrient G) (X : Set V) : GraphOrient G := by\n  classical\n  refine ⟨fun v w =>\n    (v ∈ X ∧ w ∈ X ∧ O.1 w v) ∨\n      (¬(v ∈ X ∧ w ∈ X) ∧ O.1 v w), ?_, ?_⟩\n  · intro v w h\n    rcases h with h | h\n    · exact (O.2.1 h.2.2).symm\n    · exact O.2.1 h.2\n  · intro v w hvw\n    by_cases hv : v ∈ X <;> by_cases hw : w ∈ X\n    · simpa [hv, hw] using O.2.2 hvw.symm\n    · simpa [hv, hw] using O.2.2 hvw\n    · simpa [hv, hw] using O.2.2 hvw\n    · simpa [hv, hw] using O.2.2 hvw\n\nlemma invertOrientation_rel {V : Type*} (G : SimpleGraph V)\n    (O : GraphOrient G) (X : Set V) :\n    graphInvRel G O (invertOrientation G O X) :=\n  ⟨X, fun _ _ => Iff.rfl⟩\n\nlemma invertOrientation_bit {V : Type*} (G : SimpleGraph V)\n    (O : GraphOrient G) (X : Set V) {v w : V} (hvw : G.Adj v w) :\n    propBit ((invertOrientation G O X).1 v w) =\n      propBit (O.1 v w) + edgeBit X v w  := by\n@@BODY_s11@@\n\ndef applyInversions {V : Type*} (G : SimpleGraph V) :\n    GraphOrient G → List (Set V) → GraphOrient G\n  | O, [] => O\n  | O, X :: L => applyInversions G (invertOrientation G O X) L\n\nlemma applyInversions_bit {V : Type*} (G : SimpleGraph V)\n    (O : GraphOrient G) (L : List (Set V)) {v w : V} (hvw : G.Adj v w) :\n    propBit ((applyInversions G O L).1 v w) =\n      propBit (O.1 v w) + flipSum L v w  := by\n@@BODY_s12@@\n\nlemma propBit_injective {P Q : Prop} (h : propBit P = propBit Q) : P ↔ Q := by\n  classical\n  by_cases hP : P <;> by_cases hQ : Q <;> simp [propBit, hP, hQ] at h ⊢\n\ndef orientationDiffBit {V : Type*} {G : SimpleGraph V}\n    (O₁ O₂ : GraphOrient G) (v w : V) : F₂ :=\n  propBit (O₁.1 v w) + propBit (O₂.1 v w)\n\nlemma orientationDiffBit_comm {V : Type*} {G : SimpleGraph V}\n    (O₁ O₂ : GraphOrient G) {v w : V} (hvw : G.Adj v w) :\n    orientationDiffBit O₁ O₂ v w = orientationDiffBit O₁ O₂ w v := by\n  have h₁' := O₁.2.2 hvw.symm\n  have h₂' := O₂.2.2 hvw.symm\n  by_cases hO₁ : O₁.1 v w <;> by_cases hO₂ : O₂.1 v w\n  all_goals\n    simp [orientationDiffBit, propBit, hO₁, hO₂, h₁', h₂', ZModModule.add_self]\n\nlemma applyInversions_eq_of_flipSum {V : Type*} (G : SimpleGraph V)\n    (O₁ O₂ : GraphOrient G) (L : List (Set V))\n    (hL : ∀ ⦃v w⦄, G.Adj v w →\n      flipSum L v w = orientationDiffBit O₁ O₂ v w) :\n    applyInversions G O₁ L = O₂  := by\n@@BODY_s13@@\n\nabbrev graphInversionGraph {V : Type*} (G : SimpleGraph V) :\n    SimpleGraph (GraphOrient G) :=\n  SimpleGraph.fromRel (graphInvRel G)\n\nlemma graphInversionGraph_adj_invert {V : Type*} (G : SimpleGraph V)\n    (O : GraphOrient G) (X : Set V) (hne : O ≠ invertOrientation G O X) :\n    (graphInversionGraph G).Adj O (invertOrientation G O X)  := by\n@@BODY_s14@@\n\nlemma cast_walk_start {V : Type*} {G : SimpleGraph V} {u v w : V}\n    (h : u = v) (p : G.Walk v w) :\n    ∃ q : G.Walk u w, q.length = p.length := by\n  subst v\n  exact ⟨p, rfl⟩\n\nlemma cast_walk_end {V : Type*} {G : SimpleGraph V} {u v w : V}\n    (h : v = w) (p : G.Walk u v) :\n    ∃ q : G.Walk u w, q.length = p.length := by\n  subst w\n  exact ⟨p, rfl⟩\n\ntheorem exists_walk_applyInversions {V : Type*} (G : SimpleGraph V)\n    (O : GraphOrient G) (L : List (Set V)) :\n    ∃ p : (graphInversionGraph G).Walk O (applyInversions G O L),\n      p.length ≤ L.length  := by\n@@BODY_s15@@\n\ntheorem inversionGraph_diameter_bound {V : Type*} [Fintype V] (G : SimpleGraph V) :\n    let Orient :=\n      { O : V → V → Prop //\n        (∀ ⦃v w : V⦄, O v w → G.Adj v w) ∧\n          (∀ ⦃v w : V⦄, G.Adj v w → (O v w ↔ ¬ O w v)) }\n    let invRel : Orient → Orient → Prop := fun O₁ O₂ =>\n      ∃ X : Set V, ∀ v w : V,\n        O₂.1 v w ↔\n          ((v ∈ X ∧ w ∈ X ∧ O₁.1 w v) ∨\n            (¬ (v ∈ X ∧ w ∈ X) ∧ O₁.1 v w))\n    let IG : SimpleGraph Orient := SimpleGraph.fromRel invRel\n    ∀ O₁ O₂ : Orient,\n      (IG.dist O₁ O₂ : ℝ) ≤ 2 * Real.sqrt (Nat.card G.edgeSet : ℝ)  := by\n@@BODY_s16@@\n\n",
+  "steps": [
+   {
+    "id": "s01",
+    "title": "Dot-product representation of a linear functional",
+    "points": 3,
+    "name": "linear_apply_eq_dot",
+    "allowed_previous": [],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s02",
+    "title": "Solving dot-product constraints on independent vectors",
+    "points": 5,
+    "name": "exists_dot_eq_of_linearIndependent",
+    "allowed_previous": [
+     "linear_apply_eq_dot"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s03",
+    "title": "Comparing the numbers of available and forbidden vectors",
+    "points": 3,
+    "name": "avoid_card_bound",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s04",
+    "title": "Satisfying the constraints while avoiding subspaces",
+    "points": 10,
+    "name": "exists_dot_eq_not_mem_spans",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s05",
+    "title": "Splitting neighbours into chosen and unchosen ones",
+    "points": 3,
+    "name": "split_neighbors_ncard",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s06",
+    "title": "Dot-product representation of bounded-degree graphs",
+    "points": 18,
+    "name": "exists_bounded_degree_gram",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s07",
+    "title": "Turning dot products into coordinate-set flips",
+    "points": 5,
+    "name": "flipSum_coordinate_sets",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard",
+     "exists_bounded_degree_gram"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s08",
+    "title": "Deleting one vertex leaves the other edges unchanged",
+    "points": 3,
+    "name": "flipSum_map_sdiff_singleton",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard",
+     "exists_bounded_degree_gram",
+     "flipSum_coordinate_sets"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s09",
+    "title": "Budget inequality for deleting a high-degree vertex",
+    "points": 5,
+    "name": "one_add_two_sqrt_sub_le",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard",
+     "exists_bounded_degree_gram",
+     "flipSum_coordinate_sets",
+     "flipSum_map_sdiff_singleton"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s10",
+    "title": "Constructing a flip sequence of square-root length",
+    "points": 20,
+    "name": "exists_inversion_list",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard",
+     "exists_bounded_degree_gram",
+     "flipSum_coordinate_sets",
+     "flipSum_map_sdiff_singleton",
+     "one_add_two_sqrt_sub_le"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s11",
+    "title": "Effect of one flip on an orientation bit",
+    "points": 3,
+    "name": "invertOrientation_bit",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard",
+     "exists_bounded_degree_gram",
+     "flipSum_coordinate_sets",
+     "flipSum_map_sdiff_singleton",
+     "one_add_two_sqrt_sub_le",
+     "exists_inversion_list"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s12",
+    "title": "Cumulative effect of several flips",
+    "points": 4,
+    "name": "applyInversions_bit",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard",
+     "exists_bounded_degree_gram",
+     "flipSum_coordinate_sets",
+     "flipSum_map_sdiff_singleton",
+     "one_add_two_sqrt_sub_le",
+     "exists_inversion_list",
+     "invertOrientation_bit"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s13",
+    "title": "Edge differences determine the target orientation",
+    "points": 5,
+    "name": "applyInversions_eq_of_flipSum",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard",
+     "exists_bounded_degree_gram",
+     "flipSum_coordinate_sets",
+     "flipSum_map_sdiff_singleton",
+     "one_add_two_sqrt_sub_le",
+     "exists_inversion_list",
+     "invertOrientation_bit",
+     "applyInversions_bit"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s14",
+    "title": "An effective flip gives a graph edge",
+    "points": 3,
+    "name": "graphInversionGraph_adj_invert",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard",
+     "exists_bounded_degree_gram",
+     "flipSum_coordinate_sets",
+     "flipSum_map_sdiff_singleton",
+     "one_add_two_sqrt_sub_le",
+     "exists_inversion_list",
+     "invertOrientation_bit",
+     "applyInversions_bit",
+     "applyInversions_eq_of_flipSum"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s15",
+    "title": "Turning a flip list into a walk",
+    "points": 6,
+    "name": "exists_walk_applyInversions",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard",
+     "exists_bounded_degree_gram",
+     "flipSum_coordinate_sets",
+     "flipSum_map_sdiff_singleton",
+     "one_add_two_sqrt_sub_le",
+     "exists_inversion_list",
+     "invertOrientation_bit",
+     "applyInversions_bit",
+     "applyInversions_eq_of_flipSum",
+     "graphInversionGraph_adj_invert"
+    ],
+    "audit_namespace": ""
+   },
+   {
+    "id": "s16",
+    "title": "Completing the original distance bound",
+    "points": 4,
+    "name": "inversionGraph_diameter_bound",
+    "allowed_previous": [
+     "linear_apply_eq_dot",
+     "exists_dot_eq_of_linearIndependent",
+     "avoid_card_bound",
+     "exists_dot_eq_not_mem_spans",
+     "split_neighbors_ncard",
+     "exists_bounded_degree_gram",
+     "flipSum_coordinate_sets",
+     "flipSum_map_sdiff_singleton",
+     "one_add_two_sqrt_sub_le",
+     "exists_inversion_list",
+     "invertOrientation_bit",
+     "applyInversions_bit",
+     "applyInversions_eq_of_flipSum",
+     "graphInversionGraph_adj_invert",
+     "exists_walk_applyInversions"
+    ],
+    "audit_namespace": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,48 @@
+{
+  "task": "onedump-dump-encryption-pipeline",
+  "allowed_prefixes": ["config", "encryption", "fileutil", "handler", "storage"],
+  "f2p_total": 82,
+  "p2p_total": 6,
+  "weighted_feature_groups": [
+    {
+      "name": "stream_crypto",
+      "label": "Stream encryption and decryption",
+      "weight": 0.45,
+      "expected_total": 22,
+      "prefixes": [
+        "github.com/liweiyi88/onedump/encryption.TestDecryptReader",
+        "github.com/liweiyi88/onedump/encryption.TestEncryptDecrypt",
+        "github.com/liweiyi88/onedump/encryption.TestGzipEncrypt",
+        "github.com/liweiyi88/onedump/encryption.TestStream"
+      ]
+    },
+    {
+      "name": "handler_integration",
+      "label": "Handler and storage integration",
+      "weight": 0.30,
+      "expected_total": 15,
+      "prefixes": ["github.com/liweiyi88/onedump/handler.Test"]
+    },
+    {
+      "name": "key_processing",
+      "label": "Key loading and derivation",
+      "weight": 0.20,
+      "expected_total": 14,
+      "prefixes": [
+        "github.com/liweiyi88/onedump/encryption.TestDeriveKey",
+        "github.com/liweiyi88/onedump/encryption.TestLoadKey",
+        "github.com/liweiyi88/onedump/encryption.TestNewEncryptor"
+      ]
+    },
+    {
+      "name": "config_validation",
+      "label": "Configuration validation",
+      "weight": 0.05,
+      "expected_total": 31,
+      "prefixes": [
+        "github.com/liweiyi88/onedump/encryption.TestCfg",
+        "github.com/liweiyi88/onedump/encryption.TestConfig"
+      ]
+    }
+  ]
+}

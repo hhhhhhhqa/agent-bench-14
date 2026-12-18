@@ -1,0 +1,37 @@
+import Mathlib.Combinatorics.SimpleGraph.Metric
+import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.Data.Set.Card.Arithmetic
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Push
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Tauto
+import Mathlib.Tactic.Convert
+set_option maxHeartbeats 2000000
+
+open scoped BigOperators Matrix
+
+namespace TriviallyPerfectAux
+
+def IsTP {V : Type*} (G : SimpleGraph V) : Prop :=
+  (∀ a b c d : V,
+      a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →
+        ¬ (G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧
+            ¬ G.Adj a c ∧ ¬ G.Adj a d ∧ ¬ G.Adj b d)) ∧
+    (∀ a b c d : V,
+      a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →
+        ¬ (G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧ G.Adj d a ∧
+            ¬ G.Adj a c ∧ ¬ G.Adj b d))
+
+
+theorem IsTP.induce {V : Type*} {G : SimpleGraph V} (hG : IsTP G) (s : Set V) :
+    IsTP (G.induce s) := by
+  -- Insert proof here.

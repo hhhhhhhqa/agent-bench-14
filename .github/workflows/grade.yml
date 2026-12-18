@@ -1,0 +1,104 @@
+name: Grade
+run-name: "Grade issue #${{ github.event.issue.number }}"
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+concurrency:
+  group: grade-${{ github.event.issue.user.id }}
+  cancel-in-progress: false
+jobs:
+  select:
+    if: github.event.issue.title == '[Agent Bench 14] Grade'
+    runs-on: ubuntu-latest
+    outputs:
+      lean: ${{ steps.unpack.outputs.lean }}
+      igel: ${{ steps.unpack.outputs.igel }}
+      onedump: ${{ steps.unpack.outputs.onedump }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: unpack
+        run: python3 grading/unpack.py
+  lean:
+    needs: select
+    if: needs.select.outputs.lean == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 grading/unpack.py
+      - run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: bash grading/lean.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          retention-days: 7
+          name: part-lean
+          path: parts/
+  igel:
+    needs: select
+    if: needs.select.outputs.igel == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 grading/unpack.py
+      - run: bash grading/swe.sh
+        env:
+          TASK: igel-persist-feature-schema
+          QUESTION: Q10
+      - uses: actions/upload-artifact@v4
+        with:
+          retention-days: 7
+          name: part-igel
+          path: parts/
+  onedump:
+    needs: select
+    if: needs.select.outputs.onedump == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 grading/unpack.py
+      - run: bash grading/swe.sh
+        env:
+          TASK: onedump-dump-encryption-pipeline
+          QUESTION: Q14
+      - uses: actions/upload-artifact@v4
+        with:
+          retention-days: 7
+          name: part-onedump
+          path: parts/
+  report:
+    needs: [select, lean, igel, onedump]
+    if: always() && needs.select.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 grading/unpack.py
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: parts
+          merge-multiple: true
+      - run: |
+          mkdir -p parts
+          python3 grading/tools/combine.py parts submission.md report
+          cp parts/*environment.json report/ 2>/dev/null || true
+          cat report/grade.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          WORKFLOW_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GRADER_COMMIT: ${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          retention-days: 7
+          name: grade
+          path: report/

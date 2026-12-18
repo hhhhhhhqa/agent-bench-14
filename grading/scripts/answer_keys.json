@@ -1,0 +1,10 @@
+{
+  "_note": "Question numbering of this benchmark. Q1/Q2 from v3, the rest from v4 (Q11 = old v4 Q14). Edit freely; compare_list.py reads this file.",
+  "Q1_20_items": ["causal effect", "baseline", "selection bias", "random assignment", "systematic", "confounding", "temporal", "pre-intervention", "history bias", "statistical adjustment", "noncomparable", "blinding", "differential", "sample size", "statistical power", "statistically significant", "clinically trivial", "effect size", "uncertainty", "systematic reviews"],
+  "Q2_3_items": ["yes", "no", "yes"],
+  "Q3_24_items": [1, 10, 13, 7, 22, 18, 14, 20, 11, 16, 8, 15, 9, 4, 21, 19, 3, 6, 2, 5, 17, 24, 23, 12],
+  "Q4_30_items": [11, 27, 10, 21, 19, 7, 5, 23, 22, 17, 9, 6, 1, 16, 29, 13, 30, 28, 14, 2, 20, 12, 18, 3, 26, 4, 25, 8, 24, 15],
+  "Q9": "8*pi/3 + 2*sqrt(3)  (~11.8417); the inner self-intersection loop (theta in [2pi/3, 4pi/3]) is not part of the boundary",
+  "Q11_29_items": [12, 8, 13, 27, 7, 11, 6, 14, 26, 1, 29, 9, 2, 23, 21, 15, 24, 4, 20, 10, 18, 28, 3, 19, 16, 22, 25, 17, 5],
+  "performance_budgets": {"Q5": "single n=1e4 case <= 1.5 s", "Q6": "5000 queries, n=1e5 <= 3.0 s", "Q7": "n=3000 <= 2.0 s", "Q8": "t=1e4 <= 3.0 s"}
+}
