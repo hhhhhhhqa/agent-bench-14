@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -60,6 +61,10 @@ def main() -> None:
             "assembly_error": r.get("assembly_error"),
         }
 
+    present = set(re.findall(r"^## Question (\d+)$",answer.read_text(),re.M))
+    for key in questions:
+        if key[1:] not in present:
+            questions[key] = {"status": "not_submitted"}
     report = {
         "graded_at_utc": datetime.now(timezone.utc).isoformat(),
         "repository": os.environ.get("GITHUB_REPOSITORY", "local"),

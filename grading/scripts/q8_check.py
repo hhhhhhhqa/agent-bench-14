@@ -21,7 +21,7 @@ exp = open(f"{here}/q8_official_sample.out").read().split()
 print("official samples:", sum(a == b for a, b in zip(out, exp)), "/", len(exp))
 FIXED = [[[5, 1, 1], 499122177], [[5, 2, 1], 299473306], [[23, 1, 1], 893685162], [[10, 10, 2], 913393583], [[9, 3, 37], 705965601], [[2, 1, 1], 499122177], [[3, 1, 1], 499122177], [[4, 1, 1], 748683265], [[6, 1, 1], 166374059], [[7, 1, 1], 641728513], [[8, 1, 1], 873463809], [[12, 1, 1], 582309206], [[16, 1, 1], 935854081], [[30, 1, 1], 432572553], [[1000000, 1, 1], 616898040], [[999983, 1, 1], 307299478], [[999983, 999979, 2], 682864857], [[1000000, 1000000, 1000000], 724028080], [[720720, 1, 1], 205076942], [[97, 97, 97], 754839761]]
 fo = run(exe, f"{len(FIXED)}\n" + "".join("%d %d %d\n" % tuple(c) for c, _ in FIXED))
-fbad = sum(1 for (c, e), o in zip(FIXED, fo) if str(e) != o) + max(0, len(FIXED) - len(fo))
+fbad = sum(1 for (c, e), o in zip(FIXED, fo) if str(e) != o) + abs(len(FIXED) - len(fo))
 for (c, e), o in zip(FIXED, fo):
     if str(e) != o: print("FIXED MISMATCH", c, "expected", e, "got", o)
 print(f"fixed examples: {len(FIXED)-fbad}/{len(FIXED)} (incl. the 5 official samples)")

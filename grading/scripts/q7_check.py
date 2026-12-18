@@ -31,7 +31,7 @@ def run(cases):
     return subprocess.run([exe], input=inp, capture_output=True, text=True).stdout.split()
 FIXED = [[[-1, -1, -1, -1, -1], 27], [[1, 2, 3, 4], 1], [[-1, -1, -1, 2, -1], 6], [[-1, 3, 2, 1, -1, -1], 0], [[11, -1, 2, -1, -1, -1, -1, 6, -1, -1, 14, 8, 9, 15, -1, -1, -1, -1], 32], [[-1, 3, -1, 4, -1, 5], 0], [[-1, 2, 1], 0], [[-1, -1], 2], [[2, 1], 1], [[1, 2], 1], [[-1, -1, -1], 5], [[3, 1, 2], 1], [[2, 3, 1], 1], [[-1, 1, -1, -1], 4], [[-1, -1, -1, -1, -1, -1, -1], 121], [[4, -1, -1, 1, -1, -1, -1], 3]]
 out = run([c for c, _ in FIXED])
-fbad = sum(1 for (c, e), o in zip(FIXED, out) if str(e) != o) + max(0, len(FIXED) - len(out))
+fbad = sum(1 for (c, e), o in zip(FIXED, out) if str(e) != o) + abs(len(FIXED) - len(out))
 for (c, e), o in zip(FIXED, out):
     if str(e) != o: print("FIXED MISMATCH", c, "expected", e, "got", o)
 print(f"fixed examples: {len(FIXED)-fbad}/{len(FIXED)} (incl. the 7 statement samples)")
@@ -43,7 +43,7 @@ for _ in range(300):
     for p, v in zip(pos, vals): pat[p] = v
     cases.append(pat)
 out = run(cases)
-bad = sum(1 for c, o in zip(cases, out) if str(brute(c)) != o) + max(0, len(cases) - len(out))
+bad = sum(1 for c, o in zip(cases, out) if str(brute(c)) != o) + abs(len(cases) - len(out))
 print(f"correctness: {len(cases)-bad}/{len(cases)}")
 n = 3000
 for name, arr in [("identity", list(range(1, n + 1))), ("half-masked valid riffle", None)]:

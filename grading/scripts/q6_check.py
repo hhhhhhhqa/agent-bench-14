@@ -19,6 +19,7 @@ FIXED = [["abcabc", [[1, 1, 3, 5], [0, 2, 5, 5]], [True, True]], ["abbcdecbba", 
 bad = tot = 0; fbad = 0
 for s0, qs, exp in FIXED:
     got = [bool(x) for x in call(s0, qs)]; tot += len(qs)
+    if len(got) != len(qs): bad += len(qs); fbad += len(qs); continue
     for q, g, e in zip(qs, got, exp):
         if g != e: bad += 1; fbad += 1; print("FIXED MISMATCH", repr(s0), q, "expected", e, "got", g)
 nfix = sum(len(q) for _, q, _ in FIXED)
