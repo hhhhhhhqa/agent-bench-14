@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+from itertools import combinations
 from pathlib import Path
 import re
 import subprocess
@@ -74,8 +75,19 @@ def main():
     remote={}
     for path in args.remote:
         g=json.loads(path.read_text())
-        for k,v in g['questions'].items():
-            if v['status']=='graded': remote[int(k[1:])]=v
+        candidates=[(q,v) for q,v in answers.items() if q in (10,12,13,14)]
+        matched=None
+        for size in range(1,len(candidates)+1):
+            for batch in combinations(candidates,size):
+                raw='\n'.join(f'## Question {q}\n\n{v}\n' for q,v in batch).encode()
+                if hashlib.sha256(raw).hexdigest()==g['answer_sha256']:
+                    matched=dict(batch)
+        if not matched: p.error(f'{path}: submission does not match the frozen answer')
+        for q in matched:
+            v=g['questions'][f'Q{q}']
+            if v['status']=='graded':
+                if q in remote: p.error(f'duplicate report for Q{q}')
+                remote[q]=v
     results={}
     print('SHA-256',hashlib.sha256(args.answer.read_bytes()).hexdigest())
     for q in sorted(set(args.only)):

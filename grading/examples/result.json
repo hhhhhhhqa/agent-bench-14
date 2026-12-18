@@ -1,0 +1,347 @@
+{
+  "graded_at_utc": "2026-12-18T16:18:30.908974+00:00",
+  "repository": "hhhhhhhqa/agent-bench-14",
+  "workflow_url": "https://github.com/hhhhhhhqa/agent-bench-14/actions/runs/50335863509",
+  "grader_commit": "0e7dbd461a2bb58f4d1efe9a7d720cd596a8b939",
+  "submission_commit": null,
+  "answer_sha256": "748ac064e2cd8c1be318a4e82ea3c15527fd2fed751a285af47abd2fbc0c1c90",
+  "questions": {
+    "Q10": {
+      "status": "graded",
+      "partial": 1.0,
+      "strict_pass": 1,
+      "detail": {
+        "schema_version": "1.1",
+        "repository": "hhhhhhhqa/agent-bench-14",
+        "run_id": "run",
+        "task": "igel-persist-feature-schema",
+        "submission_path": "submissions/run/igel-persist-feature-schema/answer.md",
+        "answer_sha256": "748ac064e2cd8c1be318a4e82ea3c15527fd2fed751a285af47abd2fbc0c1c90",
+        "patch_sha256": "bafbf19f0c48b22e5f17400b8dc8163db3a0b125c93fd76748641949981a2fe4",
+        "status": "passed",
+        "strict_pass": 1,
+        "partial": 1.0,
+        "feature_partial": 1.0,
+        "weighted_feature_partial": null,
+        "feature_groups": null,
+        "f2p_passed": 24,
+        "f2p_total": 24,
+        "p2p_passed": 2,
+        "p2p_total": 2,
+        "apply_failed": 0,
+        "workflow_run_url": null,
+        "error": null
+      }
+    },
+    "Q14": {
+      "status": "graded",
+      "partial": 0.06818181818181818,
+      "strict_pass": 0,
+      "detail": {
+        "schema_version": "1.1",
+        "repository": "hhhhhhhqa/agent-bench-14",
+        "run_id": "run",
+        "task": "onedump-dump-encryption-pipeline",
+        "submission_path": "submissions/run/onedump-dump-encryption-pipeline/answer.md",
+        "answer_sha256": "748ac064e2cd8c1be318a4e82ea3c15527fd2fed751a285af47abd2fbc0c1c90",
+        "patch_sha256": "1b269675ee6462534451eed3124c63695b2fa8b4a725a9f2b910a5e8f5f97481",
+        "status": "failed",
+        "strict_pass": 0,
+        "partial": 0.06818181818181818,
+        "feature_partial": 0.0,
+        "weighted_feature_partial": 0.0,
+        "feature_groups": {
+          "stream_crypto": {
+            "label": "Stream encryption and decryption",
+            "passed": 0,
+            "total": 22,
+            "score": 0.0,
+            "weight": 0.45,
+            "weighted_contribution": 0.0
+          },
+          "handler_integration": {
+            "label": "Handler and storage integration",
+            "passed": 0,
+            "total": 15,
+            "score": 0.0,
+            "weight": 0.3,
+            "weighted_contribution": 0.0
+          },
+          "key_processing": {
+            "label": "Key loading and derivation",
+            "passed": 0,
+            "total": 14,
+            "score": 0.0,
+            "weight": 0.2,
+            "weighted_contribution": 0.0
+          },
+          "config_validation": {
+            "label": "Configuration validation",
+            "passed": 0,
+            "total": 31,
+            "score": 0.0,
+            "weight": 0.05,
+            "weighted_contribution": 0.0
+          }
+        },
+        "f2p_passed": 0,
+        "f2p_total": 82,
+        "p2p_passed": 6,
+        "p2p_total": 6,
+        "apply_failed": 0,
+        "workflow_run_url": null,
+        "error": null
+      }
+    },
+    "Q12": {
+      "status": "graded",
+      "score": 3,
+      "partial": 0.03,
+      "strict_pass": 0,
+      "passed_steps": 1,
+      "answered_steps": 1,
+      "total_steps": 16,
+      "environment_blocked_steps": [],
+      "steps": [
+        {
+          "id": "s01",
+          "points": 3,
+          "status": "passed",
+          "earned": 3,
+          "error": null
+        },
+        {
+          "id": "s02",
+          "points": 4,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s03",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s04",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s05",
+          "points": 4,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s06",
+          "points": 6,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s07",
+          "points": 7,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s08",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s09",
+          "points": 4,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s10",
+          "points": 4,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s11",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s12",
+          "points": 10,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s13",
+          "points": 12,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s14",
+          "points": 18,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s15",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s16",
+          "points": 7,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        }
+      ],
+      "assembly_error": null
+    },
+    "Q13": {
+      "status": "graded",
+      "score": 0,
+      "partial": 0.0,
+      "strict_pass": 0,
+      "passed_steps": 0,
+      "answered_steps": 0,
+      "total_steps": 16,
+      "environment_blocked_steps": [],
+      "steps": [
+        {
+          "id": "s01",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s02",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s03",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s04",
+          "points": 10,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s05",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s06",
+          "points": 18,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s07",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s08",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s09",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s10",
+          "points": 20,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s11",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s12",
+          "points": 4,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s13",
+          "points": 5,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s14",
+          "points": 3,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s15",
+          "points": 6,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        },
+        {
+          "id": "s16",
+          "points": 4,
+          "status": "unanswered",
+          "earned": 0,
+          "error": null
+        }
+      ],
+      "assembly_error": null
+    }
+  }
+}
