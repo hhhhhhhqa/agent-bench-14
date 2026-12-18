@@ -1,4 +1,4 @@
-# 列表题参考答案
+# Reference answers for list questions
 
 ## Q1
 
@@ -8,7 +8,7 @@
 
 yes, no, yes
 
-博物馆的人说谎，理发店说他在说谎，所以理发店的人说真话。顺着咖啡馆、酒店、餐馆、公园这条陈述链，依次得到真、假、假、真。植物园认同公园，所以为真。动物园否定植物园，所以为假。农场否定动物园，所以为真。
+The museum lies, so the barbershop tells the truth. Following the chain through the cafe, hotel, restaurant, and park gives true, false, false, and true. The botanical garden agrees with the park, the zoo contradicts the botanical garden, and the farm contradicts the zoo.
 
 ## Q3
 
